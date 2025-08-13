@@ -1,0 +1,123 @@
+service: sqs-fifo-message-groups
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: ap-south-1
+  stage: dev
+  environment:
+    SQS_FIFO_QUEUE_URL:
+      Ref: FIFOQueue
+    PRODUCER_A_FUNCTION_NAME: ${self:service}-${self:provider.stage}-producerA
+    PRODUCER_B_FUNCTION_NAME: ${self:service}-${self:provider.stage}-producerB
+    CONSUMER_FUNCTION_NAME: ${self:service}-${self:provider.stage}-consumer
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - sqs:SendMessage
+            - sqs:SendMessageBatch
+            - sqs:ReceiveMessage
+            - sqs:DeleteMessage
+            - sqs:DeleteMessageBatch
+            - sqs:GetQueueAttributes
+          Resource:
+            - Fn::GetAtt: [FIFOQueue, Arn]
+            - Fn::GetAtt: [DeadLetterQueue, Arn]
+        - Effect: Allow
+          Action:
+            - lambda:InvokeFunction
+          Resource: "*"
+
+functions:
+  producerA:
+    handler: handler.producerA
+    description: "Sends messages A1-A10 to Group A"
+    timeout: 30
+    memorySize: 256
+
+  producerB:
+    handler: handler.producerB
+    description: "Sends messages B1-B10 to Group B"
+    timeout: 30
+    memorySize: 256
+
+  consumer:
+    handler: handler.consumer
+    description: "Processes messages maintaining group order"
+    reservedConcurrency: 5
+    timeout: 30
+    memorySize: 512
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: [FIFOQueue, Arn]
+          batchSize: 10
+          functionResponseType: ReportBatchItemFailures
+
+  triggerBothProducers:
+    handler: handler.triggerBothProducers
+    description: "Manually trigger both producers"
+    timeout: 30
+    memorySize: 256
+
+  scheduledProducerTrigger:
+    handler: handler.scheduledProducerTrigger
+    description: "Daily producer trigger at 1:20 AM IST"
+    timeout: 30
+    memorySize: 256
+    events:
+      - schedule:
+          rate: cron(15 20 * * ? *)
+          enabled: true
+          description: "Daily at 1:20 AM IST (7:50 PM UTC)"
+
+  scheduledConsumerTrigger:
+    handler: handler.scheduledConsumerTrigger
+    description: "Queue monitoring at 1:25 AM IST"
+    timeout: 30
+    memorySize: 256
+    events:
+      - schedule:
+          rate: cron(18 20 * * ? *)
+          enabled: true
+          description: "Queue check at 1:25 AM IST (7:55 PM UTC)"
+
+resources:
+  Resources:
+    FIFOQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:service}-${self:provider.stage}.fifo
+        FifoQueue: true
+        ContentBasedDeduplication: true
+        MessageRetentionPeriod: 1209600 # 14 days
+        VisibilityTimeout: 60
+        RedrivePolicy:
+          deadLetterTargetArn:
+            Fn::GetAtt: [DeadLetterQueue, Arn]
+          maxReceiveCount: 3
+
+    DeadLetterQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:service}-${self:provider.stage}-dlq.fifo
+        FifoQueue: true
+        ContentBasedDeduplication: true
+        MessageRetentionPeriod: 1209600 # 14 days
+
+  Outputs:
+    FIFOQueueUrl:
+      Description: "FIFO Queue URL"
+      Value:
+        Ref: FIFOQueue
+      Export:
+        Name: ${self:service}-${self:provider.stage}-queue-url
+
+    FIFOQueueArn:
+      Description: "FIFO Queue ARN"
+      Value:
+        Fn::GetAtt: [FIFOQueue, Arn]
+      Export:
+        Name: ${self:service}-${self:provider.stage}-queue-arn

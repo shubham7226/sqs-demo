@@ -1,0 +1,2322 @@
+{
+  "/Users/shubham.baldaniya/Developer/Learn/SQS-SNS-EventBridge/s3-to-sqs-pipeline/serverless.yml": {
+    "versionFramework": "4.18.0",
+    "servicePath": "/Users/shubham.baldaniya/Developer/Learn/SQS-SNS-EventBridge/s3-to-sqs-pipeline/serverless.yml",
+    "serviceConfigFileName": "serverless.yml",
+    "service": {
+      "service": "sqs-fifo-message-groups",
+      "provider": {
+        "name": "aws",
+        "runtime": "nodejs18.x",
+        "region": "ap-south-1",
+        "stage": "dev",
+        "environment": {
+          "SQS_FIFO_QUEUE_URL": {
+            "Ref": "FIFOQueue"
+          },
+          "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+          "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+          "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+        },
+        "iam": {
+          "role": {
+            "statements": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sqs:SendMessage",
+                  "sqs:SendMessageBatch",
+                  "sqs:ReceiveMessage",
+                  "sqs:DeleteMessage",
+                  "sqs:DeleteMessageBatch",
+                  "sqs:GetQueueAttributes"
+                ],
+                "Resource": [
+                  {
+                    "Fn::GetAtt": [
+                      "FIFOQueue",
+                      "Arn"
+                    ]
+                  },
+                  {
+                    "Fn::GetAtt": [
+                      "DeadLetterQueue",
+                      "Arn"
+                    ]
+                  }
+                ]
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:InvokeFunction"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        },
+        "versionFunctions": true,
+        "compiledCloudFormationTemplate": {
+          "AWSTemplateFormatVersion": "2010-09-09",
+          "Description": "The AWS CloudFormation template for this Serverless application",
+          "Resources": {
+            "ProducerALogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerA"
+              }
+            },
+            "ProducerBLogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerB"
+              }
+            },
+            "ConsumerLogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "TriggerBothProducersLogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-triggerBothProducers"
+              }
+            },
+            "ScheduledProducerTriggerLogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledProducerTrigger"
+              }
+            },
+            "ScheduledConsumerTriggerLogGroup": {
+              "Type": "AWS::Logs::LogGroup",
+              "Properties": {
+                "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledConsumerTrigger"
+              }
+            },
+            "IamRoleLambdaExecution": {
+              "Type": "AWS::IAM::Role",
+              "Properties": {
+                "AssumeRolePolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": [
+                          "lambda.amazonaws.com"
+                        ]
+                      },
+                      "Action": [
+                        "sts:AssumeRole"
+                      ]
+                    }
+                  ]
+                },
+                "Policies": [
+                  {
+                    "PolicyName": {
+                      "Fn::Join": [
+                        "-",
+                        [
+                          "sqs-fifo-message-groups",
+                          "dev",
+                          "lambda"
+                        ]
+                      ]
+                    },
+                    "PolicyDocument": {
+                      "Version": "2012-10-17",
+                      "Statement": [
+                        {
+                          "Effect": "Allow",
+                          "Action": [
+                            "logs:CreateLogStream",
+                            "logs:CreateLogGroup",
+                            "logs:TagResource"
+                          ],
+                          "Resource": [
+                            {
+                              "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*"
+                            }
+                          ]
+                        },
+                        {
+                          "Effect": "Allow",
+                          "Action": [
+                            "logs:PutLogEvents"
+                          ],
+                          "Resource": [
+                            {
+                              "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*:*"
+                            }
+                          ]
+                        },
+                        {
+                          "Effect": "Allow",
+                          "Action": [
+                            "sqs:SendMessage",
+                            "sqs:SendMessageBatch",
+                            "sqs:ReceiveMessage",
+                            "sqs:DeleteMessage",
+                            "sqs:DeleteMessageBatch",
+                            "sqs:GetQueueAttributes"
+                          ],
+                          "Resource": [
+                            {
+                              "Fn::GetAtt": [
+                                "FIFOQueue",
+                                "Arn"
+                              ]
+                            },
+                            {
+                              "Fn::GetAtt": [
+                                "DeadLetterQueue",
+                                "Arn"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "Effect": "Allow",
+                          "Action": [
+                            "lambda:InvokeFunction"
+                          ],
+                          "Resource": "*"
+                        },
+                        {
+                          "Effect": "Allow",
+                          "Action": [
+                            "sqs:ReceiveMessage",
+                            "sqs:DeleteMessage",
+                            "sqs:GetQueueAttributes"
+                          ],
+                          "Resource": [
+                            {
+                              "Fn::GetAtt": [
+                                "FIFOQueue",
+                                "Arn"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "Path": "/",
+                "RoleName": {
+                  "Fn::Join": [
+                    "-",
+                    [
+                      "sqs-fifo-message-groups",
+                      "dev",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      "lambdaRole"
+                    ]
+                  ]
+                }
+              }
+            },
+            "ProducerALambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.producerA",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-producerA",
+                "MemorySize": 256,
+                "Timeout": 30,
+                "Description": "Sends messages A1-A10 to Group A",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                }
+              },
+              "DependsOn": [
+                "ProducerALogGroup"
+              ]
+            },
+            "ProducerBLambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.producerB",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-producerB",
+                "MemorySize": 256,
+                "Timeout": 30,
+                "Description": "Sends messages B1-B10 to Group B",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                }
+              },
+              "DependsOn": [
+                "ProducerBLogGroup"
+              ]
+            },
+            "ConsumerLambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.consumer",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-consumer",
+                "MemorySize": 512,
+                "Timeout": 30,
+                "Description": "Processes messages maintaining group order",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                },
+                "ReservedConcurrentExecutions": 5
+              },
+              "DependsOn": [
+                "ConsumerLogGroup"
+              ]
+            },
+            "TriggerBothProducersLambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.triggerBothProducers",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-triggerBothProducers",
+                "MemorySize": 256,
+                "Timeout": 30,
+                "Description": "Manually trigger both producers",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                }
+              },
+              "DependsOn": [
+                "TriggerBothProducersLogGroup"
+              ]
+            },
+            "ScheduledProducerTriggerLambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.scheduledProducerTrigger",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-scheduledProducerTrigger",
+                "MemorySize": 256,
+                "Timeout": 30,
+                "Description": "Daily producer trigger at 1:20 AM IST",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                }
+              },
+              "DependsOn": [
+                "ScheduledProducerTriggerLogGroup"
+              ]
+            },
+            "ScheduledConsumerTriggerLambdaFunction": {
+              "Type": "AWS::Lambda::Function",
+              "Properties": {
+                "Code": {
+                  "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                  "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+                },
+                "Handler": "handler.scheduledConsumerTrigger",
+                "Runtime": "nodejs18.x",
+                "FunctionName": "sqs-fifo-message-groups-dev-scheduledConsumerTrigger",
+                "MemorySize": 256,
+                "Timeout": 30,
+                "Description": "Queue monitoring at 1:25 AM IST",
+                "Environment": {
+                  "Variables": {
+                    "SQS_FIFO_QUEUE_URL": {
+                      "Ref": "FIFOQueue"
+                    },
+                    "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                    "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                    "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                  }
+                },
+                "Role": {
+                  "Fn::GetAtt": [
+                    "IamRoleLambdaExecution",
+                    "Arn"
+                  ]
+                }
+              },
+              "DependsOn": [
+                "ScheduledConsumerTriggerLogGroup"
+              ]
+            },
+            "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "ProducerALambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Sends messages A1-A10 to Group A"
+              }
+            },
+            "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "ProducerBLambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Sends messages B1-B10 to Group B"
+              }
+            },
+            "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "ConsumerLambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Processes messages maintaining group order"
+              }
+            },
+            "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "TriggerBothProducersLambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Manually trigger both producers"
+              }
+            },
+            "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "ScheduledProducerTriggerLambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Daily producer trigger at 1:20 AM IST"
+              }
+            },
+            "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg": {
+              "Type": "AWS::Lambda::Version",
+              "DeletionPolicy": "Retain",
+              "Properties": {
+                "FunctionName": {
+                  "Ref": "ScheduledConsumerTriggerLambdaFunction"
+                },
+                "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+                "Description": "Queue monitoring at 1:25 AM IST"
+              }
+            },
+            "ScheduledProducerTriggerEventsRuleSchedule1": {
+              "Type": "AWS::Events::Rule",
+              "Properties": {
+                "ScheduleExpression": "cron(15 20 * * ? *)",
+                "State": "ENABLED",
+                "Description": "Daily at 1:20 AM IST (7:50 PM UTC)",
+                "Targets": [
+                  {
+                    "Arn": {
+                      "Fn::GetAtt": [
+                        "ScheduledProducerTriggerLambdaFunction",
+                        "Arn"
+                      ]
+                    },
+                    "Id": "scheduledProducerTriggerSchedule"
+                  }
+                ]
+              }
+            },
+            "ScheduledProducerTriggerLambdaPermissionEventsRuleSchedule1": {
+              "Type": "AWS::Lambda::Permission",
+              "Properties": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "ScheduledProducerTriggerLambdaFunction",
+                    "Arn"
+                  ]
+                },
+                "Action": "lambda:InvokeFunction",
+                "Principal": "events.amazonaws.com",
+                "SourceArn": {
+                  "Fn::GetAtt": [
+                    "ScheduledProducerTriggerEventsRuleSchedule1",
+                    "Arn"
+                  ]
+                }
+              }
+            },
+            "ScheduledConsumerTriggerEventsRuleSchedule1": {
+              "Type": "AWS::Events::Rule",
+              "Properties": {
+                "ScheduleExpression": "cron(18 20 * * ? *)",
+                "State": "ENABLED",
+                "Description": "Queue check at 1:25 AM IST (7:55 PM UTC)",
+                "Targets": [
+                  {
+                    "Arn": {
+                      "Fn::GetAtt": [
+                        "ScheduledConsumerTriggerLambdaFunction",
+                        "Arn"
+                      ]
+                    },
+                    "Id": "scheduledConsumerTriggerSchedule"
+                  }
+                ]
+              }
+            },
+            "ScheduledConsumerTriggerLambdaPermissionEventsRuleSchedule1": {
+              "Type": "AWS::Lambda::Permission",
+              "Properties": {
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "ScheduledConsumerTriggerLambdaFunction",
+                    "Arn"
+                  ]
+                },
+                "Action": "lambda:InvokeFunction",
+                "Principal": "events.amazonaws.com",
+                "SourceArn": {
+                  "Fn::GetAtt": [
+                    "ScheduledConsumerTriggerEventsRuleSchedule1",
+                    "Arn"
+                  ]
+                }
+              }
+            },
+            "ConsumerEventSourceMappingSQSFIFOQueue": {
+              "Type": "AWS::Lambda::EventSourceMapping",
+              "DependsOn": [
+                "IamRoleLambdaExecution"
+              ],
+              "Properties": {
+                "BatchSize": 10,
+                "EventSourceArn": {
+                  "Fn::GetAtt": [
+                    "FIFOQueue",
+                    "Arn"
+                  ]
+                },
+                "FunctionName": {
+                  "Fn::GetAtt": [
+                    "ConsumerLambdaFunction",
+                    "Arn"
+                  ]
+                },
+                "Enabled": true,
+                "FunctionResponseTypes": [
+                  "ReportBatchItemFailures"
+                ]
+              }
+            },
+            "FIFOQueue": {
+              "Type": "AWS::SQS::Queue",
+              "Properties": {
+                "QueueName": "sqs-fifo-message-groups-dev.fifo",
+                "FifoQueue": true,
+                "ContentBasedDeduplication": true,
+                "MessageRetentionPeriod": 1209600,
+                "VisibilityTimeout": 60,
+                "RedrivePolicy": {
+                  "deadLetterTargetArn": {
+                    "Fn::GetAtt": [
+                      "DeadLetterQueue",
+                      "Arn"
+                    ]
+                  },
+                  "maxReceiveCount": 3
+                }
+              }
+            },
+            "DeadLetterQueue": {
+              "Type": "AWS::SQS::Queue",
+              "Properties": {
+                "QueueName": "sqs-fifo-message-groups-dev-dlq.fifo",
+                "FifoQueue": true,
+                "ContentBasedDeduplication": true,
+                "MessageRetentionPeriod": 1209600
+              }
+            }
+          },
+          "Outputs": {
+            "ServerlessDeploymentBucketName": {
+              "Value": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ServerlessDeploymentBucketName"
+              }
+            },
+            "ProducerALambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ProducerALambdaFunctionQualifiedArn"
+              }
+            },
+            "ProducerBLambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ProducerBLambdaFunctionQualifiedArn"
+              }
+            },
+            "ConsumerLambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ConsumerLambdaFunctionQualifiedArn"
+              }
+            },
+            "TriggerBothProducersLambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-TriggerBothProducersLambdaFunctionQualifiedArn"
+              }
+            },
+            "ScheduledProducerTriggerLambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ScheduledProducerTriggerLambdaFunctionQualifiedArn"
+              }
+            },
+            "ScheduledConsumerTriggerLambdaFunctionQualifiedArn": {
+              "Description": "Current Lambda function version",
+              "Value": {
+                "Ref": "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg"
+              },
+              "Export": {
+                "Name": "sls-sqs-fifo-message-groups-dev-ScheduledConsumerTriggerLambdaFunctionQualifiedArn"
+              }
+            },
+            "FIFOQueueUrl": {
+              "Description": "FIFO Queue URL",
+              "Value": {
+                "Ref": "FIFOQueue"
+              },
+              "Export": {
+                "Name": "sqs-fifo-message-groups-dev-queue-url"
+              }
+            },
+            "FIFOQueueArn": {
+              "Description": "FIFO Queue ARN",
+              "Value": {
+                "Fn::GetAtt": [
+                  "FIFOQueue",
+                  "Arn"
+                ]
+              },
+              "Export": {
+                "Name": "sqs-fifo-message-groups-dev-queue-arn"
+              }
+            }
+          }
+        },
+        "vpc": {}
+      },
+      "functions": {
+        "producerA": {
+          "handler": "handler.producerA",
+          "description": "Sends messages A1-A10 to Group A",
+          "timeout": 30,
+          "memorySize": 256,
+          "events": [],
+          "name": "sqs-fifo-message-groups-dev-producerA",
+          "package": {},
+          "memory": 256,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E"
+        },
+        "producerB": {
+          "handler": "handler.producerB",
+          "description": "Sends messages B1-B10 to Group B",
+          "timeout": 30,
+          "memorySize": 256,
+          "events": [],
+          "name": "sqs-fifo-message-groups-dev-producerB",
+          "package": {},
+          "memory": 256,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU"
+        },
+        "consumer": {
+          "handler": "handler.consumer",
+          "description": "Processes messages maintaining group order",
+          "reservedConcurrency": 5,
+          "timeout": 30,
+          "memorySize": 512,
+          "events": [
+            {
+              "sqs": {
+                "arn": {
+                  "Fn::GetAtt": [
+                    "FIFOQueue",
+                    "Arn"
+                  ]
+                },
+                "batchSize": 10,
+                "functionResponseType": "ReportBatchItemFailures"
+              }
+            }
+          ],
+          "name": "sqs-fifo-message-groups-dev-consumer",
+          "package": {},
+          "memory": 512,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA"
+        },
+        "triggerBothProducers": {
+          "handler": "handler.triggerBothProducers",
+          "description": "Manually trigger both producers",
+          "timeout": 30,
+          "memorySize": 256,
+          "events": [],
+          "name": "sqs-fifo-message-groups-dev-triggerBothProducers",
+          "package": {},
+          "memory": 256,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc"
+        },
+        "scheduledProducerTrigger": {
+          "handler": "handler.scheduledProducerTrigger",
+          "description": "Daily producer trigger at 1:20 AM IST",
+          "timeout": 30,
+          "memorySize": 256,
+          "events": [
+            {
+              "schedule": {
+                "rate": [
+                  "cron(15 20 * * ? *)"
+                ],
+                "enabled": true,
+                "description": "Daily at 1:20 AM IST (7:50 PM UTC)"
+              }
+            }
+          ],
+          "name": "sqs-fifo-message-groups-dev-scheduledProducerTrigger",
+          "package": {},
+          "memory": 256,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc"
+        },
+        "scheduledConsumerTrigger": {
+          "handler": "handler.scheduledConsumerTrigger",
+          "description": "Queue monitoring at 1:25 AM IST",
+          "timeout": 30,
+          "memorySize": 256,
+          "events": [
+            {
+              "schedule": {
+                "rate": [
+                  "cron(18 20 * * ? *)"
+                ],
+                "enabled": true,
+                "description": "Queue check at 1:25 AM IST (7:55 PM UTC)"
+              }
+            }
+          ],
+          "name": "sqs-fifo-message-groups-dev-scheduledConsumerTrigger",
+          "package": {},
+          "memory": 256,
+          "runtime": "nodejs18.x",
+          "vpc": {},
+          "versionLogicalId": "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg"
+        }
+      },
+      "resources": {
+        "Resources": {
+          "FIFOQueue": {
+            "Type": "AWS::SQS::Queue",
+            "Properties": {
+              "QueueName": "sqs-fifo-message-groups-dev.fifo",
+              "FifoQueue": true,
+              "ContentBasedDeduplication": true,
+              "MessageRetentionPeriod": 1209600,
+              "VisibilityTimeout": 60,
+              "RedrivePolicy": {
+                "deadLetterTargetArn": {
+                  "Fn::GetAtt": [
+                    "DeadLetterQueue",
+                    "Arn"
+                  ]
+                },
+                "maxReceiveCount": 3
+              }
+            }
+          },
+          "DeadLetterQueue": {
+            "Type": "AWS::SQS::Queue",
+            "Properties": {
+              "QueueName": "sqs-fifo-message-groups-dev-dlq.fifo",
+              "FifoQueue": true,
+              "ContentBasedDeduplication": true,
+              "MessageRetentionPeriod": 1209600
+            }
+          }
+        },
+        "Outputs": {
+          "FIFOQueueUrl": {
+            "Description": "FIFO Queue URL",
+            "Value": {
+              "Ref": "FIFOQueue"
+            },
+            "Export": {
+              "Name": "sqs-fifo-message-groups-dev-queue-url"
+            }
+          },
+          "FIFOQueueArn": {
+            "Description": "FIFO Queue ARN",
+            "Value": {
+              "Fn::GetAtt": [
+                "FIFOQueue",
+                "Arn"
+              ]
+            },
+            "Export": {
+              "Name": "sqs-fifo-message-groups-dev-queue-arn"
+            }
+          }
+        }
+      }
+    },
+    "provider": {
+      "name": "aws",
+      "runtime": "nodejs18.x",
+      "region": "ap-south-1",
+      "stage": "dev",
+      "environment": {
+        "SQS_FIFO_QUEUE_URL": {
+          "Ref": "FIFOQueue"
+        },
+        "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+        "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+        "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+      },
+      "iam": {
+        "role": {
+          "statements": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:SendMessageBatch",
+                "sqs:ReceiveMessage",
+                "sqs:DeleteMessage",
+                "sqs:DeleteMessageBatch",
+                "sqs:GetQueueAttributes"
+              ],
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "FIFOQueue",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::GetAtt": [
+                    "DeadLetterQueue",
+                    "Arn"
+                  ]
+                }
+              ]
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "lambda:InvokeFunction"
+              ],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "versionFunctions": true,
+      "compiledCloudFormationTemplate": {
+        "AWSTemplateFormatVersion": "2010-09-09",
+        "Description": "The AWS CloudFormation template for this Serverless application",
+        "Resources": {
+          "ProducerALogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerA"
+            }
+          },
+          "ProducerBLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerB"
+            }
+          },
+          "ConsumerLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-consumer"
+            }
+          },
+          "TriggerBothProducersLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-triggerBothProducers"
+            }
+          },
+          "ScheduledProducerTriggerLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledProducerTrigger"
+            }
+          },
+          "ScheduledConsumerTriggerLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledConsumerTrigger"
+            }
+          },
+          "IamRoleLambdaExecution": {
+            "Type": "AWS::IAM::Role",
+            "Properties": {
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": [
+                        "lambda.amazonaws.com"
+                      ]
+                    },
+                    "Action": [
+                      "sts:AssumeRole"
+                    ]
+                  }
+                ]
+              },
+              "Policies": [
+                {
+                  "PolicyName": {
+                    "Fn::Join": [
+                      "-",
+                      [
+                        "sqs-fifo-message-groups",
+                        "dev",
+                        "lambda"
+                      ]
+                    ]
+                  },
+                  "PolicyDocument": {
+                    "Version": "2012-10-17",
+                    "Statement": [
+                      {
+                        "Effect": "Allow",
+                        "Action": [
+                          "logs:CreateLogStream",
+                          "logs:CreateLogGroup",
+                          "logs:TagResource"
+                        ],
+                        "Resource": [
+                          {
+                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*"
+                          }
+                        ]
+                      },
+                      {
+                        "Effect": "Allow",
+                        "Action": [
+                          "logs:PutLogEvents"
+                        ],
+                        "Resource": [
+                          {
+                            "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*:*"
+                          }
+                        ]
+                      },
+                      {
+                        "Effect": "Allow",
+                        "Action": [
+                          "sqs:SendMessage",
+                          "sqs:SendMessageBatch",
+                          "sqs:ReceiveMessage",
+                          "sqs:DeleteMessage",
+                          "sqs:DeleteMessageBatch",
+                          "sqs:GetQueueAttributes"
+                        ],
+                        "Resource": [
+                          {
+                            "Fn::GetAtt": [
+                              "FIFOQueue",
+                              "Arn"
+                            ]
+                          },
+                          {
+                            "Fn::GetAtt": [
+                              "DeadLetterQueue",
+                              "Arn"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Effect": "Allow",
+                        "Action": [
+                          "lambda:InvokeFunction"
+                        ],
+                        "Resource": "*"
+                      },
+                      {
+                        "Effect": "Allow",
+                        "Action": [
+                          "sqs:ReceiveMessage",
+                          "sqs:DeleteMessage",
+                          "sqs:GetQueueAttributes"
+                        ],
+                        "Resource": [
+                          {
+                            "Fn::GetAtt": [
+                              "FIFOQueue",
+                              "Arn"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "Path": "/",
+              "RoleName": {
+                "Fn::Join": [
+                  "-",
+                  [
+                    "sqs-fifo-message-groups",
+                    "dev",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    "lambdaRole"
+                  ]
+                ]
+              }
+            }
+          },
+          "ProducerALambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.producerA",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-producerA",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Sends messages A1-A10 to Group A",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "ProducerALogGroup"
+            ]
+          },
+          "ProducerBLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.producerB",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-producerB",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Sends messages B1-B10 to Group B",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "ProducerBLogGroup"
+            ]
+          },
+          "ConsumerLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.consumer",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-consumer",
+              "MemorySize": 512,
+              "Timeout": 30,
+              "Description": "Processes messages maintaining group order",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              },
+              "ReservedConcurrentExecutions": 5
+            },
+            "DependsOn": [
+              "ConsumerLogGroup"
+            ]
+          },
+          "TriggerBothProducersLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.triggerBothProducers",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-triggerBothProducers",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Manually trigger both producers",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "TriggerBothProducersLogGroup"
+            ]
+          },
+          "ScheduledProducerTriggerLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.scheduledProducerTrigger",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-scheduledProducerTrigger",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Daily producer trigger at 1:20 AM IST",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "ScheduledProducerTriggerLogGroup"
+            ]
+          },
+          "ScheduledConsumerTriggerLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+                "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+              },
+              "Handler": "handler.scheduledConsumerTrigger",
+              "Runtime": "nodejs18.x",
+              "FunctionName": "sqs-fifo-message-groups-dev-scheduledConsumerTrigger",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Queue monitoring at 1:25 AM IST",
+              "Environment": {
+                "Variables": {
+                  "SQS_FIFO_QUEUE_URL": {
+                    "Ref": "FIFOQueue"
+                  },
+                  "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                  "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                  "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "ScheduledConsumerTriggerLogGroup"
+            ]
+          },
+          "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "ProducerALambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Sends messages A1-A10 to Group A"
+            }
+          },
+          "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "ProducerBLambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Sends messages B1-B10 to Group B"
+            }
+          },
+          "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "ConsumerLambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Processes messages maintaining group order"
+            }
+          },
+          "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "TriggerBothProducersLambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Manually trigger both producers"
+            }
+          },
+          "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "ScheduledProducerTriggerLambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Daily producer trigger at 1:20 AM IST"
+            }
+          },
+          "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "ScheduledConsumerTriggerLambdaFunction"
+              },
+              "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+              "Description": "Queue monitoring at 1:25 AM IST"
+            }
+          },
+          "ScheduledProducerTriggerEventsRuleSchedule1": {
+            "Type": "AWS::Events::Rule",
+            "Properties": {
+              "ScheduleExpression": "cron(15 20 * * ? *)",
+              "State": "ENABLED",
+              "Description": "Daily at 1:20 AM IST (7:50 PM UTC)",
+              "Targets": [
+                {
+                  "Arn": {
+                    "Fn::GetAtt": [
+                      "ScheduledProducerTriggerLambdaFunction",
+                      "Arn"
+                    ]
+                  },
+                  "Id": "scheduledProducerTriggerSchedule"
+                }
+              ]
+            }
+          },
+          "ScheduledProducerTriggerLambdaPermissionEventsRuleSchedule1": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "ScheduledProducerTriggerLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "events.amazonaws.com",
+              "SourceArn": {
+                "Fn::GetAtt": [
+                  "ScheduledProducerTriggerEventsRuleSchedule1",
+                  "Arn"
+                ]
+              }
+            }
+          },
+          "ScheduledConsumerTriggerEventsRuleSchedule1": {
+            "Type": "AWS::Events::Rule",
+            "Properties": {
+              "ScheduleExpression": "cron(18 20 * * ? *)",
+              "State": "ENABLED",
+              "Description": "Queue check at 1:25 AM IST (7:55 PM UTC)",
+              "Targets": [
+                {
+                  "Arn": {
+                    "Fn::GetAtt": [
+                      "ScheduledConsumerTriggerLambdaFunction",
+                      "Arn"
+                    ]
+                  },
+                  "Id": "scheduledConsumerTriggerSchedule"
+                }
+              ]
+            }
+          },
+          "ScheduledConsumerTriggerLambdaPermissionEventsRuleSchedule1": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "ScheduledConsumerTriggerLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "events.amazonaws.com",
+              "SourceArn": {
+                "Fn::GetAtt": [
+                  "ScheduledConsumerTriggerEventsRuleSchedule1",
+                  "Arn"
+                ]
+              }
+            }
+          },
+          "ConsumerEventSourceMappingSQSFIFOQueue": {
+            "Type": "AWS::Lambda::EventSourceMapping",
+            "DependsOn": [
+              "IamRoleLambdaExecution"
+            ],
+            "Properties": {
+              "BatchSize": 10,
+              "EventSourceArn": {
+                "Fn::GetAtt": [
+                  "FIFOQueue",
+                  "Arn"
+                ]
+              },
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "ConsumerLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Enabled": true,
+              "FunctionResponseTypes": [
+                "ReportBatchItemFailures"
+              ]
+            }
+          },
+          "FIFOQueue": {
+            "Type": "AWS::SQS::Queue",
+            "Properties": {
+              "QueueName": "sqs-fifo-message-groups-dev.fifo",
+              "FifoQueue": true,
+              "ContentBasedDeduplication": true,
+              "MessageRetentionPeriod": 1209600,
+              "VisibilityTimeout": 60,
+              "RedrivePolicy": {
+                "deadLetterTargetArn": {
+                  "Fn::GetAtt": [
+                    "DeadLetterQueue",
+                    "Arn"
+                  ]
+                },
+                "maxReceiveCount": 3
+              }
+            }
+          },
+          "DeadLetterQueue": {
+            "Type": "AWS::SQS::Queue",
+            "Properties": {
+              "QueueName": "sqs-fifo-message-groups-dev-dlq.fifo",
+              "FifoQueue": true,
+              "ContentBasedDeduplication": true,
+              "MessageRetentionPeriod": 1209600
+            }
+          }
+        },
+        "Outputs": {
+          "ServerlessDeploymentBucketName": {
+            "Value": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ServerlessDeploymentBucketName"
+            }
+          },
+          "ProducerALambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ProducerALambdaFunctionQualifiedArn"
+            }
+          },
+          "ProducerBLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ProducerBLambdaFunctionQualifiedArn"
+            }
+          },
+          "ConsumerLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ConsumerLambdaFunctionQualifiedArn"
+            }
+          },
+          "TriggerBothProducersLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-TriggerBothProducersLambdaFunctionQualifiedArn"
+            }
+          },
+          "ScheduledProducerTriggerLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ScheduledProducerTriggerLambdaFunctionQualifiedArn"
+            }
+          },
+          "ScheduledConsumerTriggerLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg"
+            },
+            "Export": {
+              "Name": "sls-sqs-fifo-message-groups-dev-ScheduledConsumerTriggerLambdaFunctionQualifiedArn"
+            }
+          },
+          "FIFOQueueUrl": {
+            "Description": "FIFO Queue URL",
+            "Value": {
+              "Ref": "FIFOQueue"
+            },
+            "Export": {
+              "Name": "sqs-fifo-message-groups-dev-queue-url"
+            }
+          },
+          "FIFOQueueArn": {
+            "Description": "FIFO Queue ARN",
+            "Value": {
+              "Fn::GetAtt": [
+                "FIFOQueue",
+                "Arn"
+              ]
+            },
+            "Export": {
+              "Name": "sqs-fifo-message-groups-dev-queue-arn"
+            }
+          }
+        }
+      },
+      "vpc": {}
+    },
+    "dashboard": {
+      "isEnabledForService": false,
+      "requiredAuthentication": false,
+      "orgFeaturesInUse": null,
+      "orgObservabilityIntegrations": null,
+      "serviceAppId": null,
+      "serviceProvider": null,
+      "instanceParameters": null
+    },
+    "serviceRawFile": "service: sqs-fifo-message-groups\n\nprovider:\n  name: aws\n  runtime: nodejs18.x\n  region: ap-south-1\n  stage: dev\n  environment:\n    SQS_FIFO_QUEUE_URL:\n      Ref: FIFOQueue\n    PRODUCER_A_FUNCTION_NAME: ${self:service}-${self:provider.stage}-producerA\n    PRODUCER_B_FUNCTION_NAME: ${self:service}-${self:provider.stage}-producerB\n    CONSUMER_FUNCTION_NAME: ${self:service}-${self:provider.stage}-consumer\n  iam:\n    role:\n      statements:\n        - Effect: Allow\n          Action:\n            - sqs:SendMessage\n            - sqs:SendMessageBatch\n            - sqs:ReceiveMessage\n            - sqs:DeleteMessage\n            - sqs:DeleteMessageBatch\n            - sqs:GetQueueAttributes\n          Resource:\n            - Fn::GetAtt: [FIFOQueue, Arn]\n            - Fn::GetAtt: [DeadLetterQueue, Arn]\n        - Effect: Allow\n          Action:\n            - lambda:InvokeFunction\n          Resource: \"*\"\n\nfunctions:\n  producerA:\n    handler: handler.producerA\n    description: \"Sends messages A1-A10 to Group A\"\n    timeout: 30\n    memorySize: 256\n\n  producerB:\n    handler: handler.producerB\n    description: \"Sends messages B1-B10 to Group B\"\n    timeout: 30\n    memorySize: 256\n\n  consumer:\n    handler: handler.consumer\n    description: \"Processes messages maintaining group order\"\n    reservedConcurrency: 5\n    timeout: 30\n    memorySize: 512\n    events:\n      - sqs:\n          arn:\n            Fn::GetAtt: [FIFOQueue, Arn]\n          batchSize: 10\n          functionResponseType: ReportBatchItemFailures\n\n  triggerBothProducers:\n    handler: handler.triggerBothProducers\n    description: \"Manually trigger both producers\"\n    timeout: 30\n    memorySize: 256\n\n  scheduledProducerTrigger:\n    handler: handler.scheduledProducerTrigger\n    description: \"Daily producer trigger at 1:20 AM IST\"\n    timeout: 30\n    memorySize: 256\n    events:\n      - schedule:\n          rate: cron(15 20 * * ? *)\n          enabled: true\n          description: \"Daily at 1:20 AM IST (7:50 PM UTC)\"\n\n  scheduledConsumerTrigger:\n    handler: handler.scheduledConsumerTrigger\n    description: \"Queue monitoring at 1:25 AM IST\"\n    timeout: 30\n    memorySize: 256\n    events:\n      - schedule:\n          rate: cron(18 20 * * ? *)\n          enabled: true\n          description: \"Queue check at 1:25 AM IST (7:55 PM UTC)\"\n\nresources:\n  Resources:\n    FIFOQueue:\n      Type: AWS::SQS::Queue\n      Properties:\n        QueueName: ${self:service}-${self:provider.stage}.fifo\n        FifoQueue: true\n        ContentBasedDeduplication: true\n        MessageRetentionPeriod: 1209600 # 14 days\n        VisibilityTimeout: 60\n        RedrivePolicy:\n          deadLetterTargetArn:\n            Fn::GetAtt: [DeadLetterQueue, Arn]\n          maxReceiveCount: 3\n\n    DeadLetterQueue:\n      Type: AWS::SQS::Queue\n      Properties:\n        QueueName: ${self:service}-${self:provider.stage}-dlq.fifo\n        FifoQueue: true\n        ContentBasedDeduplication: true\n        MessageRetentionPeriod: 1209600 # 14 days\n\n  Outputs:\n    FIFOQueueUrl:\n      Description: \"FIFO Queue URL\"\n      Value:\n        Ref: FIFOQueue\n      Export:\n        Name: ${self:service}-${self:provider.stage}-queue-url\n\n    FIFOQueueArn:\n      Description: \"FIFO Queue ARN\"\n      Value:\n        Fn::GetAtt: [FIFOQueue, Arn]\n      Export:\n        Name: ${self:service}-${self:provider.stage}-queue-arn\n",
+    "command": [
+      "deploy"
+    ],
+    "options": {
+      "stage": "dev",
+      "aws-profile": "102413378525_PowerEngineers"
+    },
+    "orgId": "68cac3b6-d5be-40da-9d94-4e8411e7fa7d",
+    "orgName": "distinctionshubham",
+    "userId": "q71mBYnRygTDlpcln7",
+    "userName": "distinctionshubham",
+    "serviceProviderAwsAccountId": "102413378525",
+    "serviceProviderAwsCfStackName": "sqs-fifo-message-groups-dev",
+    "serviceProviderAwsCfStackId": "arn:aws:cloudformation:ap-south-1:102413378525:stack/sqs-fifo-message-groups-dev/f5934ce0-787a-11f0-aa78-0a458ab4c7e7",
+    "serviceProviderAwsCfStackCreated": "2025-08-13T19:23:15.093Z",
+    "serviceProviderAwsCfStackUpdated": "2025-08-13T20:05:13.515Z",
+    "serviceProviderAwsCfStackStatus": "UPDATE_COMPLETE",
+    "serviceProviderAwsCfStackOutputs": [
+      {
+        "OutputKey": "FIFOQueueUrl",
+        "OutputValue": "https://sqs.ap-south-1.amazonaws.com/102413378525/sqs-fifo-message-groups-dev.fifo",
+        "Description": "FIFO Queue URL",
+        "ExportName": "sqs-fifo-message-groups-dev-queue-url"
+      },
+      {
+        "OutputKey": "ProducerBLambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-producerB:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ProducerBLambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "FIFOQueueArn",
+        "OutputValue": "arn:aws:sqs:ap-south-1:102413378525:sqs-fifo-message-groups-dev.fifo",
+        "Description": "FIFO Queue ARN",
+        "ExportName": "sqs-fifo-message-groups-dev-queue-arn"
+      },
+      {
+        "OutputKey": "ConsumerLambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-consumer:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ConsumerLambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "TriggerBothProducersLambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-triggerBothProducers:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-TriggerBothProducersLambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "ProducerALambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-producerA:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ProducerALambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "ScheduledProducerTriggerLambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-scheduledProducerTrigger:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ScheduledProducerTriggerLambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "ScheduledConsumerTriggerLambdaFunctionQualifiedArn",
+        "OutputValue": "arn:aws:lambda:ap-south-1:102413378525:function:sqs-fifo-message-groups-dev-scheduledConsumerTrigger:6",
+        "Description": "Current Lambda function version",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ScheduledConsumerTriggerLambdaFunctionQualifiedArn"
+      },
+      {
+        "OutputKey": "ServerlessDeploymentBucketName",
+        "OutputValue": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+        "ExportName": "sls-sqs-fifo-message-groups-dev-ServerlessDeploymentBucketName"
+      }
+    ],
+    "compiledCloudFormationTemplate": {
+      "AWSTemplateFormatVersion": "2010-09-09",
+      "Description": "The AWS CloudFormation template for this Serverless application",
+      "Resources": {
+        "ProducerALogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerA"
+          }
+        },
+        "ProducerBLogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-producerB"
+          }
+        },
+        "ConsumerLogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-consumer"
+          }
+        },
+        "TriggerBothProducersLogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-triggerBothProducers"
+          }
+        },
+        "ScheduledProducerTriggerLogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledProducerTrigger"
+          }
+        },
+        "ScheduledConsumerTriggerLogGroup": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "LogGroupName": "/aws/lambda/sqs-fifo-message-groups-dev-scheduledConsumerTrigger"
+          }
+        },
+        "IamRoleLambdaExecution": {
+          "Type": "AWS::IAM::Role",
+          "Properties": {
+            "AssumeRolePolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": {
+                    "Service": [
+                      "lambda.amazonaws.com"
+                    ]
+                  },
+                  "Action": [
+                    "sts:AssumeRole"
+                  ]
+                }
+              ]
+            },
+            "Policies": [
+              {
+                "PolicyName": {
+                  "Fn::Join": [
+                    "-",
+                    [
+                      "sqs-fifo-message-groups",
+                      "dev",
+                      "lambda"
+                    ]
+                  ]
+                },
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:CreateLogStream",
+                        "logs:CreateLogGroup",
+                        "logs:TagResource"
+                      ],
+                      "Resource": [
+                        {
+                          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*"
+                        }
+                      ]
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "logs:PutLogEvents"
+                      ],
+                      "Resource": [
+                        {
+                          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/sqs-fifo-message-groups-dev*:*:*"
+                        }
+                      ]
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "sqs:SendMessage",
+                        "sqs:SendMessageBatch",
+                        "sqs:ReceiveMessage",
+                        "sqs:DeleteMessage",
+                        "sqs:DeleteMessageBatch",
+                        "sqs:GetQueueAttributes"
+                      ],
+                      "Resource": [
+                        {
+                          "Fn::GetAtt": [
+                            "FIFOQueue",
+                            "Arn"
+                          ]
+                        },
+                        {
+                          "Fn::GetAtt": [
+                            "DeadLetterQueue",
+                            "Arn"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "lambda:InvokeFunction"
+                      ],
+                      "Resource": "*"
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "sqs:ReceiveMessage",
+                        "sqs:DeleteMessage",
+                        "sqs:GetQueueAttributes"
+                      ],
+                      "Resource": [
+                        {
+                          "Fn::GetAtt": [
+                            "FIFOQueue",
+                            "Arn"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "Path": "/",
+            "RoleName": {
+              "Fn::Join": [
+                "-",
+                [
+                  "sqs-fifo-message-groups",
+                  "dev",
+                  {
+                    "Ref": "AWS::Region"
+                  },
+                  "lambdaRole"
+                ]
+              ]
+            }
+          }
+        },
+        "ProducerALambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.producerA",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-producerA",
+            "MemorySize": 256,
+            "Timeout": 30,
+            "Description": "Sends messages A1-A10 to Group A",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            }
+          },
+          "DependsOn": [
+            "ProducerALogGroup"
+          ]
+        },
+        "ProducerBLambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.producerB",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-producerB",
+            "MemorySize": 256,
+            "Timeout": 30,
+            "Description": "Sends messages B1-B10 to Group B",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            }
+          },
+          "DependsOn": [
+            "ProducerBLogGroup"
+          ]
+        },
+        "ConsumerLambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.consumer",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-consumer",
+            "MemorySize": 512,
+            "Timeout": 30,
+            "Description": "Processes messages maintaining group order",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            },
+            "ReservedConcurrentExecutions": 5
+          },
+          "DependsOn": [
+            "ConsumerLogGroup"
+          ]
+        },
+        "TriggerBothProducersLambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.triggerBothProducers",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-triggerBothProducers",
+            "MemorySize": 256,
+            "Timeout": 30,
+            "Description": "Manually trigger both producers",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            }
+          },
+          "DependsOn": [
+            "TriggerBothProducersLogGroup"
+          ]
+        },
+        "ScheduledProducerTriggerLambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.scheduledProducerTrigger",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-scheduledProducerTrigger",
+            "MemorySize": 256,
+            "Timeout": 30,
+            "Description": "Daily producer trigger at 1:20 AM IST",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            }
+          },
+          "DependsOn": [
+            "ScheduledProducerTriggerLogGroup"
+          ]
+        },
+        "ScheduledConsumerTriggerLambdaFunction": {
+          "Type": "AWS::Lambda::Function",
+          "Properties": {
+            "Code": {
+              "S3Bucket": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+              "S3Key": "serverless/sqs-fifo-message-groups/dev/1755115765691-2025-08-13T20:09:25.691Z/sqs-fifo-message-groups.zip"
+            },
+            "Handler": "handler.scheduledConsumerTrigger",
+            "Runtime": "nodejs18.x",
+            "FunctionName": "sqs-fifo-message-groups-dev-scheduledConsumerTrigger",
+            "MemorySize": 256,
+            "Timeout": 30,
+            "Description": "Queue monitoring at 1:25 AM IST",
+            "Environment": {
+              "Variables": {
+                "SQS_FIFO_QUEUE_URL": {
+                  "Ref": "FIFOQueue"
+                },
+                "PRODUCER_A_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerA",
+                "PRODUCER_B_FUNCTION_NAME": "sqs-fifo-message-groups-dev-producerB",
+                "CONSUMER_FUNCTION_NAME": "sqs-fifo-message-groups-dev-consumer"
+              }
+            },
+            "Role": {
+              "Fn::GetAtt": [
+                "IamRoleLambdaExecution",
+                "Arn"
+              ]
+            }
+          },
+          "DependsOn": [
+            "ScheduledConsumerTriggerLogGroup"
+          ]
+        },
+        "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "ProducerALambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Sends messages A1-A10 to Group A"
+          }
+        },
+        "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "ProducerBLambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Sends messages B1-B10 to Group B"
+          }
+        },
+        "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "ConsumerLambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Processes messages maintaining group order"
+          }
+        },
+        "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "TriggerBothProducersLambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Manually trigger both producers"
+          }
+        },
+        "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "ScheduledProducerTriggerLambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Daily producer trigger at 1:20 AM IST"
+          }
+        },
+        "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg": {
+          "Type": "AWS::Lambda::Version",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "FunctionName": {
+              "Ref": "ScheduledConsumerTriggerLambdaFunction"
+            },
+            "CodeSha256": "QPmnvhjTE1ZLIb1GEEmDzPSZv7snzy2c2b8J+rV9sIs=",
+            "Description": "Queue monitoring at 1:25 AM IST"
+          }
+        },
+        "ScheduledProducerTriggerEventsRuleSchedule1": {
+          "Type": "AWS::Events::Rule",
+          "Properties": {
+            "ScheduleExpression": "cron(15 20 * * ? *)",
+            "State": "ENABLED",
+            "Description": "Daily at 1:20 AM IST (7:50 PM UTC)",
+            "Targets": [
+              {
+                "Arn": {
+                  "Fn::GetAtt": [
+                    "ScheduledProducerTriggerLambdaFunction",
+                    "Arn"
+                  ]
+                },
+                "Id": "scheduledProducerTriggerSchedule"
+              }
+            ]
+          }
+        },
+        "ScheduledProducerTriggerLambdaPermissionEventsRuleSchedule1": {
+          "Type": "AWS::Lambda::Permission",
+          "Properties": {
+            "FunctionName": {
+              "Fn::GetAtt": [
+                "ScheduledProducerTriggerLambdaFunction",
+                "Arn"
+              ]
+            },
+            "Action": "lambda:InvokeFunction",
+            "Principal": "events.amazonaws.com",
+            "SourceArn": {
+              "Fn::GetAtt": [
+                "ScheduledProducerTriggerEventsRuleSchedule1",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "ScheduledConsumerTriggerEventsRuleSchedule1": {
+          "Type": "AWS::Events::Rule",
+          "Properties": {
+            "ScheduleExpression": "cron(18 20 * * ? *)",
+            "State": "ENABLED",
+            "Description": "Queue check at 1:25 AM IST (7:55 PM UTC)",
+            "Targets": [
+              {
+                "Arn": {
+                  "Fn::GetAtt": [
+                    "ScheduledConsumerTriggerLambdaFunction",
+                    "Arn"
+                  ]
+                },
+                "Id": "scheduledConsumerTriggerSchedule"
+              }
+            ]
+          }
+        },
+        "ScheduledConsumerTriggerLambdaPermissionEventsRuleSchedule1": {
+          "Type": "AWS::Lambda::Permission",
+          "Properties": {
+            "FunctionName": {
+              "Fn::GetAtt": [
+                "ScheduledConsumerTriggerLambdaFunction",
+                "Arn"
+              ]
+            },
+            "Action": "lambda:InvokeFunction",
+            "Principal": "events.amazonaws.com",
+            "SourceArn": {
+              "Fn::GetAtt": [
+                "ScheduledConsumerTriggerEventsRuleSchedule1",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "ConsumerEventSourceMappingSQSFIFOQueue": {
+          "Type": "AWS::Lambda::EventSourceMapping",
+          "DependsOn": [
+            "IamRoleLambdaExecution"
+          ],
+          "Properties": {
+            "BatchSize": 10,
+            "EventSourceArn": {
+              "Fn::GetAtt": [
+                "FIFOQueue",
+                "Arn"
+              ]
+            },
+            "FunctionName": {
+              "Fn::GetAtt": [
+                "ConsumerLambdaFunction",
+                "Arn"
+              ]
+            },
+            "Enabled": true,
+            "FunctionResponseTypes": [
+              "ReportBatchItemFailures"
+            ]
+          }
+        },
+        "FIFOQueue": {
+          "Type": "AWS::SQS::Queue",
+          "Properties": {
+            "QueueName": "sqs-fifo-message-groups-dev.fifo",
+            "FifoQueue": true,
+            "ContentBasedDeduplication": true,
+            "MessageRetentionPeriod": 1209600,
+            "VisibilityTimeout": 60,
+            "RedrivePolicy": {
+              "deadLetterTargetArn": {
+                "Fn::GetAtt": [
+                  "DeadLetterQueue",
+                  "Arn"
+                ]
+              },
+              "maxReceiveCount": 3
+            }
+          }
+        },
+        "DeadLetterQueue": {
+          "Type": "AWS::SQS::Queue",
+          "Properties": {
+            "QueueName": "sqs-fifo-message-groups-dev-dlq.fifo",
+            "FifoQueue": true,
+            "ContentBasedDeduplication": true,
+            "MessageRetentionPeriod": 1209600
+          }
+        }
+      },
+      "Outputs": {
+        "ServerlessDeploymentBucketName": {
+          "Value": "serverless-framework-deployments-ap-south-1-78c4a030-0cbd",
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ServerlessDeploymentBucketName"
+          }
+        },
+        "ProducerALambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "ProducerALambdaVersionXV8nxIIPbXRZtWn5gLeYzqBgzXTJGqOFOPwdUzSQ7E"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ProducerALambdaFunctionQualifiedArn"
+          }
+        },
+        "ProducerBLambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "ProducerBLambdaVersioneibIw1mAgSCp0qcFxQommgIutgHmxKlQpoXPLSrMItU"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ProducerBLambdaFunctionQualifiedArn"
+          }
+        },
+        "ConsumerLambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "ConsumerLambdaVersion0tRw1iM9SjUoa0Rsc9J623uaiv7WqJwZjEN4AspQHA"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ConsumerLambdaFunctionQualifiedArn"
+          }
+        },
+        "TriggerBothProducersLambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "TriggerBothProducersLambdaVersionIi64ItfeEjmB38nurbUi2iP2QXpqNM6Wc0wqJT3VDAc"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-TriggerBothProducersLambdaFunctionQualifiedArn"
+          }
+        },
+        "ScheduledProducerTriggerLambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "ScheduledProducerTriggerLambdaVersionzBqOedmP6CknpLuzns9es0xRnzr48f4cMaCk0jxWc"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ScheduledProducerTriggerLambdaFunctionQualifiedArn"
+          }
+        },
+        "ScheduledConsumerTriggerLambdaFunctionQualifiedArn": {
+          "Description": "Current Lambda function version",
+          "Value": {
+            "Ref": "ScheduledConsumerTriggerLambdaVersionN5iwQEIWSF7B7fMZGaYCAt58h5jjKKWgn1FUqRx0Fg"
+          },
+          "Export": {
+            "Name": "sls-sqs-fifo-message-groups-dev-ScheduledConsumerTriggerLambdaFunctionQualifiedArn"
+          }
+        },
+        "FIFOQueueUrl": {
+          "Description": "FIFO Queue URL",
+          "Value": {
+            "Ref": "FIFOQueue"
+          },
+          "Export": {
+            "Name": "sqs-fifo-message-groups-dev-queue-url"
+          }
+        },
+        "FIFOQueueArn": {
+          "Description": "FIFO Queue ARN",
+          "Value": {
+            "Fn::GetAtt": [
+              "FIFOQueue",
+              "Arn"
+            ]
+          },
+          "Export": {
+            "Name": "sqs-fifo-message-groups-dev-queue-arn"
+          }
+        }
+      }
+    }
+  }
+}
